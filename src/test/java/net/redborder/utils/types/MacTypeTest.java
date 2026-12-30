@@ -4,7 +4,7 @@ import junit.framework.TestCase;
 import net.redborder.utils.types.impl.MacType;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.mockito.runners.MockitoJUnitRunner;
+import org.mockito.junit.MockitoJUnitRunner;
 
 import java.util.HashMap;
 import java.util.Map;

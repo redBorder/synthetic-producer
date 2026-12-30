@@ -68,13 +68,39 @@ public class StandardScheduler implements Scheduler {
             while (!currentThread().isInterrupted()) {
                 rateLimiter.acquire();
                 Map<String, Object> message = generator.generate();
-                Object partitionKeyObject = message.get(producer.getPartitionKey());
-                String partitionKey = null;
-                if(partitionKeyObject != null) partitionKey = partitionKeyObject.toString();
+                String partitionKey = extractPartitionKey(message);
                 String json = gson.toJson(message);
                 producer.send(json, partitionKey);
                 messages.mark();
             }
         }
+    }
+
+    /**
+     * Value of the partition key in the message: a field ("client_mac") or a path of
+     * nested maps ("nested.id", from pull request #27). A field with that exact name
+     * wins over the path. Without a partition key, or when the field is missing or the
+     * path goes through something that is not a map, it is null (no key), as before.
+     */
+    String extractPartitionKey(Map<String, Object> message) {
+        String partitionKey = producer.getPartitionKey();
+        if (partitionKey == null || partitionKey.isEmpty() || message == null) {
+            return null;
+        }
+
+        Object value = message.get(partitionKey);
+        if (value == null && partitionKey.indexOf('.') > 0) {
+            Object current = message;
+            for (String key : partitionKey.split("\\.")) {
+                if (!(current instanceof Map)) {
+                    current = null;
+                    break;
+                }
+                current = ((Map<?, ?>) current).get(key);
+            }
+            value = current;
+        }
+
+        return value == null ? null : value.toString();
     }
 }

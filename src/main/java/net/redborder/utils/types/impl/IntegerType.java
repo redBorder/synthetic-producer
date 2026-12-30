@@ -3,29 +3,26 @@ package net.redborder.utils.types.impl;
 import net.redborder.utils.types.Type;
 
 import java.util.Map;
-import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 
 public class IntegerType implements Type {
-    private Random randomGen = new Random();
-    private Integer max, min;
-    private Boolean negative;
+    private final long max, min;
+    private final Boolean negative;
 
+    // min and max can be beyond the range of an int (src_asnum of rb_event.yml goes to 4000000000)
     public IntegerType(Map<String, Object> params) {
-        this.max = (Integer) params.get("max");
-        this.min = (Integer) params.get("min");
+        Number maxParam = (Number) params.get("max");
+        Number minParam = (Number) params.get("min");
         this.negative = (Boolean) params.get("negative");
-        if (this.max == null) this.max = Integer.MAX_VALUE; else this.max += 1;
-        if (this.min == null) this.min = 0;
+        this.max = maxParam == null ? Integer.MAX_VALUE : maxParam.longValue() + 1;
+        this.min = minParam == null ? 0 : minParam.longValue();
     }
 
     @Override
     public Object get() {
-        if (!max.equals(min)) {
-            Integer rand = (randomGen.nextInt(max - min) + min);
-            if (negative != null && negative) { rand *= -1; }
-            return rand;
-        } else {
-            return max;
-        }
+        long value = max != min ? ThreadLocalRandom.current().nextLong(min, max) : max;
+        if (negative != null && negative) value = -value;
+        // An Integer when it fits, as before (the JSON is the same either way)
+        return value >= Integer.MIN_VALUE && value <= Integer.MAX_VALUE ? (Object) (int) value : (Object) value;
     }
 }

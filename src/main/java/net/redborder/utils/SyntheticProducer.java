@@ -21,7 +21,7 @@ public class SyntheticProducer {
         options.addOption("z", "zookeeper", true, "zookeeper connect string");
         options.addOption("h", "help", false, "show this help");
 
-        CommandLineParser parser = new BasicParser();
+        CommandLineParser parser = new DefaultParser();
         HelpFormatter helpFormatter = new HelpFormatter();
         CommandLine cmdLine = null;
 
