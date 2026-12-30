@@ -15,3 +15,9 @@ updates:
       interval: "weekly"
     commit-message:
       prefix: "deps"
+    # The RPM is built with the Maven of EL9 (3.6.3): these versions need Maven 3.9
+    ignore:
+      - dependency-name: "org.apache.maven.plugins:maven-surefire-plugin"
+        versions: [">=3.7.0"]
+      - dependency-name: "org.codehaus.mojo:exec-maven-plugin"
+        versions: [">=3.7.0"]
