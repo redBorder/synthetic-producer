@@ -21,3 +21,12 @@ updates:
         versions: [">=3.7.0"]
       - dependency-name: "org.codehaus.mojo:exec-maven-plugin"
         versions: [">=3.7.0"]
+      # Curator 5.9 is built for ZooKeeper 3.9 (the clusters run 3.8): only patch updates,
+      # zookeeper and zookeeper-jute on the same version
+      - dependency-name: "org.apache.zookeeper:zookeeper"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: "org.apache.zookeeper:zookeeper-jute"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      # ZooKeeper is built on Netty 4.1: its patch updates, not 4.2
+      - dependency-name: "io.netty:netty-bom"
+        versions: [">=4.2.0"]

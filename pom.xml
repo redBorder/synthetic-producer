@@ -4,7 +4,7 @@
 
     <groupId>net.redborder.utils</groupId>
     <artifactId>synthetic-producer</artifactId>
-    <version>1.6.0</version>
+    <version>1.6.1</version>
 
     <scm>
         <developerConnection>scm:git:git@github.com:redBorder/synthetic-producer.git</developerConnection>
@@ -42,7 +42,7 @@
             <dependency>
                 <groupId>at.yawk.lz4</groupId>
                 <artifactId>lz4-java</artifactId>
-                <version>1.11.4</version>
+                <version>1.17.1</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
@@ -172,7 +172,7 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-shade-plugin</artifactId>
-                <version>3.6.1</version>
+                <version>3.6.2</version>
                 <executions>
                     <execution>
                         <phase>package</phase>
@@ -181,6 +181,8 @@
                         </goals>
                         <configuration>
                             <shadedArtifactAttached>true</shadedArtifactAttached>
+                            <!-- Without the dependency-reduced-pom.xml in the source tree -->
+                            <createDependencyReducedPom>false</createDependencyReducedPom>
                             <shadedClassifierName>selfcontained</shadedClassifierName>
                             <transformers>
                                 <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
