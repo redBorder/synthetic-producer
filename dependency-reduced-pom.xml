@@ -15,7 +15,7 @@
       </plugin>
       <plugin>
         <artifactId>maven-surefire-plugin</artifactId>
-        <version>3.7.0</version>
+        <version>3.6.1</version>
         <configuration>
           <systemPropertyVariables>
             <log4j2.configurationFile>log4j2-tests.xml</log4j2.configurationFile>
@@ -70,7 +70,7 @@
       <plugin>
         <groupId>org.codehaus.mojo</groupId>
         <artifactId>exec-maven-plugin</artifactId>
-        <version>3.8.0</version>
+        <version>3.6.4</version>
         <configuration>
           <executable>java</executable>
           <includeProjectDependencies>true</includeProjectDependencies>
@@ -132,7 +132,7 @@
       <dependency>
         <groupId>at.yawk.lz4</groupId>
         <artifactId>lz4-java</artifactId>
-        <version>1.11.4</version>
+        <version>1.17.1</version>
       </dependency>
     </dependencies>
   </dependencyManagement>
