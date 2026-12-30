@@ -1,0 +1,127 @@
+name: RPM Build and Upload
+
+on:
+  push:
+    branches:
+      - 'master'
+      - 'main'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    env:
+      TAG: $(cat ./VERSION)
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Create tag based on VERSION
+        id: create_tag
+        run: |
+          TAG=$(cat ./VERSION)
+          echo "TAG=$TAG" >> $GITHUB_ENV
+        shell: bash
+
+      - name: Check if Tag Exists
+        id: check_tag
+        run: |
+          if git rev-parse "refs/tags/${{ env.TAG }}" >/dev/null 2>&1; then
+            echo "Tag ${{ env.TAG }} already exists, exiting."
+            exit 1
+          fi
+        shell: bash
+
+      - name: Set Version
+        if: success()
+        run: echo "VERSION=${{ env.TAG }}" >> $GITHUB_ENV
+
+      - name: Run Docker Container
+        if: success()
+        run: docker run --privileged -d --name builder --network host rockylinux:9 /bin/sleep infinity
+
+      - name: Install build tools RPM
+        if: success()
+        run: |
+          docker cp ./ builder:/build
+          docker exec builder bash -c "yum install -y epel-release && yum install -y make git mock"
+          docker exec builder bash -c "rm -rf /etc/mock/default.cfg"
+
+      - name: Setup SDK
+        if: success()
+        run: |
+          docker exec builder bash -c "curl https://raw.githubusercontent.com/redBorder/repoinit/master/sdk9.cfg > /build/sdk9.cfg"
+          docker exec builder bash -c "echo \"config_opts['use_host_resolv'] = True\" >> /build/sdk9.cfg"
+          docker exec builder bash -c "ln -s /build/sdk9.cfg /etc/mock/default.cfg"
+
+      - name: Build RPM using mock
+        if: success()
+        run: |
+          docker exec builder bash -c "git config --global --add safe.directory /build"
+          docker exec builder bash -c "cd /build/ && VERSION=${{ env.TAG }} make rpm"
+
+      - name: Copy RPMS
+        if: success()
+        run: |
+          docker cp builder:/build/packaging/rpm/pkgs/. ./rpms
+
+      - name: Delete non-.rpm files
+        if: success()
+        run: |
+          find ./rpms -type f -not -name '*.rpm' -exec rm {} \;
+
+      # SBOM (SPDX) and scan report of the release (LINCE task 25): the source without the
+      # workflows and the payload of the built RPMs (the binaries carry their modules and Go
+      # version). A Critical or High vulnerability with a fix stops the release
+      - name: Extract the payload of the RPMs
+        run: |
+          docker cp ./rpms builder:/sbom-rpms
+          docker exec builder bash -c 'yum install -y -q cpio >/dev/null && mkdir -p /sbom-payload && cd /sbom-payload && for r in /sbom-rpms/*.rpm; do case "$r" in *.src.rpm) ;; *) rpm2cpio "$r" | cpio -idm --quiet ;; esac; done && chmod -R u+rwX /sbom-payload'
+          docker cp builder:/sbom-payload ./sbom-payload
+
+      # Syft and Trivy at a fixed version, checked with their sha256 (no install scripts)
+      - name: Install Syft and Trivy
+        env:
+          SYFT_VERSION: 1.58.0
+          SYFT_SHA256: 8bf6b1b9f1cd0b9eaca595f8f4b45f5d2815850a5b0f78d31fac0023772d24e8
+          TRIVY_VERSION: 0.77.0
+          TRIVY_SHA256: c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl -sSfL -o "$RUNNER_TEMP/syft.tar.gz" "https://github.com/anchore/syft/releases/download/v${SYFT_VERSION}/syft_${SYFT_VERSION}_linux_amd64.tar.gz"
+          echo "${SYFT_SHA256}  $RUNNER_TEMP/syft.tar.gz" | sha256sum -c -
+          curl -sSfL -o "$RUNNER_TEMP/trivy.tar.gz" "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          echo "${TRIVY_SHA256}  $RUNNER_TEMP/trivy.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/syft.tar.gz" -C "$RUNNER_TEMP/bin" syft
+          tar -xzf "$RUNNER_TEMP/trivy.tar.gz" -C "$RUNNER_TEMP/bin" trivy
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Generate SBOM
+        run: |
+          syft scan dir:. --exclude './.github/**' --exclude './rpms/**' --source-name "${{ github.event.repository.name }}" --source-version "${{ env.TAG }}" -o spdx-json="${{ github.event.repository.name }}-sbom.spdx.json"
+
+      - name: Scan SBOM with Trivy
+        run: |
+          trivy sbom --format json --output "${{ github.event.repository.name }}-vulnerabilities.json" "${{ github.event.repository.name }}-sbom.spdx.json"
+          trivy sbom --exit-code 1 --severity CRITICAL,HIGH --ignore-unfixed "${{ github.event.repository.name }}-sbom.spdx.json"
+
+      - name: Release
+        if: success()
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
+        with:
+          files: |
+            ./rpms/*
+            ${{ github.event.repository.name }}-sbom.spdx.json
+            ${{ github.event.repository.name }}-vulnerabilities.json
+          tag_name: ${{ env.TAG }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

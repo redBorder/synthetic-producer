@@ -6,7 +6,7 @@ It uses Apache Zookeeper to discover the available brokers and partitions for a 
 Usage:
 
 ```bash
-$ java -jar target/synthetic-producer-1.4.0-selfcontained.jar
+$ java -jar target/synthetic-producer-1.6.0-selfcontained.jar
 usage: java -jar synthetic-producer.jar
  -c,--config <arg>      config file path
  -h,--help              show this help
@@ -46,6 +46,21 @@ second, which would look like the following:
 { "myConstant": "Hello, World!", "randomNumber": 94}
 { "myConstant": "Hello, World!", "randomNumber": 33}
 ```
+
+The partition key can also be a field nested in maps, with its path separated by dots (not inside
+an array). A field whose name is exactly the partition key wins over the path:
+
+```yaml
+topic: testTopic
+partitionKey: "nested.id"
+fields:
+  nested:
+    type: json
+    components:
+        id: "id123"
+```
+
+uses "id123" as the partition key. When the field is missing the messages have no key.
 
 You can find a full example of config file in [this file](https://github.com/redBorder/synthetic-producer/blob/master/configProducer.yml)
 

@@ -1,6 +1,5 @@
 package net.redborder.utils.producers;
 
-import com.google.common.base.Joiner;
 import com.google.gson.Gson;
 import org.apache.curator.RetryPolicy;
 import org.apache.curator.framework.CuratorFramework;
@@ -49,7 +48,7 @@ public class KafkaProducer implements IProducer {
             String jsonString = null;
 
             try {
-                jsonString = new String(client.getData().forPath("/brokers/ids/" + id), "UTF-8");
+                jsonString = new String(client.getData().forPath("/brokers/ids/" + id), java.nio.charset.StandardCharsets.UTF_8);
             } catch (Exception ex) {
                 log.error("Couldn't parse brokers data", ex);
             }
@@ -58,10 +57,16 @@ public class KafkaProducer implements IProducer {
                 try {
                     Gson gson = new Gson();
                     Map json = gson.fromJson(jsonString, Map.class);
-                    Double port = (Double) json.get("port");
-                    String host = json.get("host") + ":" + port.intValue();
-                    hosts.add(host);
-                } catch (NullPointerException e) {
+                    Object host = json.get("host");
+                    Object port = json.get("port");
+                    if (host != null && port instanceof Number && ((Number) port).intValue() > 0) {
+                        hosts.add(host + ":" + ((Number) port).intValue());
+                    } else if (json.get("endpoints") instanceof List && !((List) json.get("endpoints")).isEmpty()) {
+                        // Brokers with listeners only publish their endpoints (PLAINTEXT://host:port)
+                        String endpoint = ((List) json.get("endpoints")).get(0).toString();
+                        hosts.add(endpoint.substring(endpoint.indexOf("://") + 3));
+                    }
+                } catch (NullPointerException | ClassCastException e) {
                     log.error("Failed converting a JSON tuple to a Map class", e);
                 }
             }
@@ -71,7 +76,7 @@ public class KafkaProducer implements IProducer {
         client.close();
 
         // Builds the brokers string
-        brokersString = Joiner.on(',').join(hosts);
+        brokersString = String.join(",", hosts);
 
         // Set the kafka properties for the producer
         Properties props = new Properties();

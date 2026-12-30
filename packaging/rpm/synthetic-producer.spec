@@ -6,12 +6,12 @@ License:  GNU AGPLv3
 URL:  https://github.com/redBorder/synthetic-producer
 Source0: %{name}-%{version}.tar.gz
 
-BuildRequires: maven java-devel
+BuildRequires: maven-openjdk17 java-17-openjdk-devel
 
 %global debug_package %{nil}
 
 Summary: synthetic-producer module
-Requires: java
+Requires: java-17-openjdk-headless
 
 %description
 %{summary}
@@ -20,7 +20,9 @@ Requires: java
 %setup -qn %{name}-%{version}
 
 %build
-export MAVEN_OPTS="-Xmx512m -Xms256m -Xss10m -XX:MaxPermSize=512m" && mvn clean package
+export JAVA_HOME=/usr/lib/jvm/java-17-openjdk
+export MAVEN_OPTS="-Xmx512m -Xms256m -Xss10m"
+mvn -B clean package
 
 %install
 mkdir -p %{buildroot}/usr/share/%{name}
@@ -51,6 +53,9 @@ exit 0
 /etc/%{name}/config/rb_event.yml
 
 %changelog
+* Wed Dec 30 2026 Miguel Negrón <manegron@redborder.com> - 1.6.0-1
+- Java 17 and current dependencies (kafka-clients 4, log4j 2, snakeyaml 2, curator 5)
+- Nested partition keys
 * Mon Jul 15 2024 Luis Blanco <ljblanco@redborder.com> - 1.5.0-1
 - add all yamls in directory to include rb_event 
 * Wed Oct 4 2023 David Vanhoucke <dvanhoucke@redborder.com> - 1.5.0-1
