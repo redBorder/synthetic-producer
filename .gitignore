@@ -6,3 +6,4 @@ pom.xml.releaseBackup
 release.properties
 pkgs
 SOURCES
+dependency-reduced-pom.xml
