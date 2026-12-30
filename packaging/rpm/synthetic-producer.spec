@@ -53,6 +53,8 @@ exit 0
 /etc/%{name}/config/rb_event.yml
 
 %changelog
+* Wed Dec 30 2026 Miguel Negrón <manegron@redborder.com> - 1.6.2-1
+- kafka-clients 4.4.0, zookeeper 3.9.7
 * Wed Dec 30 2026 Miguel Negrón <manegron@redborder.com> - 1.6.1-1
 - lz4-java 1.17.1, maven-shade-plugin 3.6.2
 * Wed Dec 30 2026 Miguel Negrón <manegron@redborder.com> - 1.6.0-1
