@@ -53,6 +53,8 @@ exit 0
 /etc/%{name}/config/rb_event.yml
 
 %changelog
+* Wed Dec 30 2026 Miguel Negrón <manegron@redborder.com> - 1.6.1-1
+- lz4-java 1.17.1, maven-shade-plugin 3.6.2
 * Wed Dec 30 2026 Miguel Negrón <manegron@redborder.com> - 1.6.0-1
 - Java 17 and current dependencies (kafka-clients 4, log4j 2, snakeyaml 2, curator 5)
 - Nested partition keys
